@@ -53,10 +53,35 @@
       position: fixed; inset: 0; width: 100%; height: 100%;
       pointer-events: none; z-index: 6; transition: opacity 0.4s ease;
     }
-    body.optical-mode #submarineFrame { opacity: 0; }
+    body.optical-mode #submarineFrame,
+    body.pet-mode #submarineFrame { opacity: 0; }
     body.optical-mode .hud,
-    body.screensaver-mode .hud { opacity: 0; pointer-events: none; }
+    body.screensaver-mode .hud,
+    body.pet-mode .hud { opacity: 0; pointer-events: none; }
     body.screensaver-mode { cursor: none; }
+
+    #petOverlay {
+      position: fixed; inset: 0; pointer-events: none; z-index: 25;
+      display: none; flex-direction: column; justify-content: space-between;
+      padding: 10px;
+    }
+    body.pet-mode #petOverlay { display: flex; }
+    .pet-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      opacity: 0; transition: opacity 0.22s ease; pointer-events: auto;
+    }
+    body.pet-mode:hover .pet-bar { opacity: 1; }
+    .pet-chip {
+      height: 24px; padding: 0 9px; border-radius: 999px;
+      font-size: 11px; font-variant-numeric: tabular-nums;
+      background: rgba(24, 26, 32, 0.72); border: 1px solid rgba(255, 255, 255, 0.14);
+      color: var(--text); backdrop-filter: blur(18px) saturate(180%);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .pet-btn {
+      height: 24px; padding: 0 9px; font-size: 11px;
+      background: rgba(24, 26, 32, 0.78); border: 1px solid rgba(255, 255, 255, 0.18);
+    }
 
     #opticalHint {
       position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
@@ -288,6 +313,17 @@
 
   <div id="opticalHint">45° 光学模式 · 按 H 键或双击画面恢复控制栏</div>
 
+  <!-- Minimal Hover-Only Pet Mode Overlay -->
+  <div id="petOverlay">
+    <div class="pet-bar">
+      <span class="pet-chip"><span class="dot" id="petDot"></span><span id="petStatText">SYMBIOSIS 桌宠</span></span>
+      <button class="pet-btn" id="petConnectBtn" style="display:none;">连接头环</button>
+    </div>
+    <div class="pet-bar" style="justify-content:center;">
+      <span class="pet-chip" id="petAnemoneText">海葵 0 株</span>
+    </div>
+  </div>
+
   <!-- Minimal Top Bezel -->
   <div class="top-bezel hud">
     <div class="brand-pill">
@@ -320,6 +356,7 @@
     <div class="divider"></div>
     <button id="skinBtn" class="accent">水母皮肤</button>
     <button id="reportBtn">心境报告</button>
+    <button id="petPipBtn" title="弹出置顶悬浮桌宠小窗，可悬浮在任意应用或桌面之上（不断开头环连接）">桌宠浮窗</button>
     <button id="screensaverBtn">屏保全屏</button>
     <button id="opticalBtn">45° 光学</button>
     <select id="mirrorSelect" title="45° 反射镜像校正">
