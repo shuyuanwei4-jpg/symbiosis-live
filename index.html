@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYMBIOSIS · 深海潜艇生态窗</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --border: rgba(168, 224, 245, 0.18);
+      --text: #e6f4fa;
+      --muted: #7ea3b8;
+      --aqua: #7cd4e3;
+      --sun: #c9f6ff;
+      --emg: #f0abfc;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #000000;
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      transition: transform 0.35s ease;
+    }
+    #stage.mirror-x { transform: scaleX(-1); }
+    #stage.mirror-y { transform: scaleY(-1); }
+    #stage.mirror-xy { transform: scale(-1, -1); }
+
+    #submarineFrame {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 6;
+      transition: opacity 0.4s ease;
+    }
+    body.optical-mode #submarineFrame { opacity: 0; }
+    body.optical-mode .hud,
+    body.screensaver-mode .hud {
+      opacity: 0;
+      pointer-events: none;
+    }
+    body.screensaver-mode {
+      cursor: none;
+    }
+
+    #opticalHint {
+      position: fixed;
+      bottom: 12px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-family: var(--mono);
+      color: rgba(160, 210, 230, 0.32);
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      z-index: 30;
+    }
+    body.optical-mode #opticalHint { opacity: 1; }
+
+    .hud { transition: opacity 0.35s ease; z-index: 15; }
+    .top-bezel {
+      position: fixed;
+      top: 10px;
+      left: 24px;
+      right: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: rgba(217, 240, 245, 0.84);
+      font-family: var(--mono);
+      pointer-events: auto;
+    }
+    .bezel-pills {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+      pointer-events: auto;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-family: var(--mono);
+      background: rgba(8, 16, 28, 0.72);
+      border: 1px solid var(--border);
+      color: var(--text);
+      text-decoration: none;
+      backdrop-filter: blur(8px);
+    }
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #64748b;
+    }
+    .dot.live { background: #34d399; box-shadow: 0 0 7px #34d399; }
+    .dot.warn { background: #fbbf24; box-shadow: 0 0 7px #fbbf24; }
+    .dot.err  { background: #f87171; box-shadow: 0 0 7px #f87171; }
+
+    .bottom-dock {
+      position: fixed;
+      bottom: 8px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: 999px;
+      background: rgba(4, 9, 16, 0.88);
+      border: 1px solid rgba(168, 224, 245, 0.16);
+      backdrop-filter: blur(12px);
+      max-width: 98vw;
+      white-space: nowrap;
+    }
+    .metric-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      padding: 0 2px;
+    }
+    .metric-chip strong { color: var(--sun); font-weight: 600; }
+    .metric-chip strong.emg-hot { color: var(--emg); text-shadow: 0 0 8px rgba(240, 171, 252, 0.65); }
+    .divider { width: 1px; height: 14px; background: rgba(168, 224, 245, 0.16); }
+    button, select {
+      background: rgba(14, 28, 46, 0.85);
+      color: var(--text);
+      border: 1px solid rgba(168, 224, 245, 0.22);
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 11px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    button:hover { border-color: var(--aqua); background: rgba(24, 48, 76, 0.95); }
+    button.active {
+      background: rgba(124, 212, 227, 0.24);
+      border-color: var(--aqua);
+      color: #ffffff;
+    }
+    button.accent {
+      background: linear-gradient(135deg, rgba(124, 212, 227, 0.28), rgba(232, 138, 150, 0.28));
+      border-color: rgba(201, 246, 255, 0.42);
+    }
+
+    .toast-banner {
+      position: fixed;
+      top: 46px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      background: rgba(10, 22, 36, 0.78);
+      border: 1px solid rgba(251, 191, 36, 0.35);
+      color: #fde68a;
+      backdrop-filter: blur(10px);
+      display: none;
+      z-index: 16;
+      pointer-events: none;
+    }
+    .bloom-toast {
+      position: fixed;
+      top: 80px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      background: rgba(12, 34, 48, 0.82);
+      border: 1px solid rgba(168, 247, 255, 0.45);
+      color: #d9f9ff;
+      backdrop-filter: blur(10px);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+      pointer-events: none;
+      z-index: 17;
+    }
+    .bloom-toast.show { opacity: 1; }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 4, 10, 0.76);
+      backdrop-filter: blur(10px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 390px;
+      max-width: 92vw;
+      background: #071320;
+      border: 1px solid rgba(168, 224, 245, 0.28);
+      border-radius: 18px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h3 { margin: 0; font-size: 16px; font-weight: 600; }
+    .modal p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .modal input, .modal textarea {
+      width: 100%;
+      background: #030912;
+      color: var(--text);
+      border: 1px solid rgba(168, 224, 245, 0.22);
+      border-radius: 10px;
+      padding: 8px 11px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+    .modal-stats {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: #bae6fd;
+      background: rgba(124, 212, 227, 0.08);
+      border: 1px solid rgba(124, 212, 227, 0.22);
+      border-radius: 10px;
+      padding: 8px 10px;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <!-- Minimal Sleek Horizontal Oval Deep-Sea Submarine Viewport Overlay -->
+  <svg id="submarineFrame" viewBox="0 0 1920 1080" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <mask id="portholeMask">
+        <rect x="0" y="0" width="1920" height="1080" fill="white" />
+        <rect x="64" y="62" width="1792" height="956" rx="478" ry="478" fill="black" />
+      </mask>
+      <radialGradient id="glassVignette" cx="50%" cy="50%" r="54%" fx="50%" fy="50%">
+        <stop offset="66%" stop-color="#000000" stop-opacity="0" />
+        <stop offset="88%" stop-color="#000308" stop-opacity="0.44" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0.94" />
+      </radialGradient>
+      <linearGradient id="bezelSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8ecae6" stop-opacity="0.18" />
+        <stop offset="35%" stop-color="#1b3a4b" stop-opacity="0.06" />
+        <stop offset="70%" stop-color="#081522" stop-opacity="0.14" />
+        <stop offset="100%" stop-color="#7cd4e3" stop-opacity="0.15" />
+      </linearGradient>
+    </defs>
+    <rect x="64" y="62" width="1792" height="956" rx="478" ry="478" fill="url(#glassVignette)" />
+    <rect x="0" y="0" width="1920" height="1080" fill="#000000" mask="url(#portholeMask)" />
+    <rect x="64" y="62" width="1792" height="956" rx="478" ry="478" fill="none" stroke="url(#bezelSheen)" stroke-width="4.5" />
+    <rect x="56" y="54" width="1808" height="972" rx="486" ry="486" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1.5" />
+  </svg>
+
+  <div id="opticalHint">45° 光学模式 · 按 H 键或双击画面恢复控制栏</div>
+
+  <!-- Minimal Top Bezel -->
+  <div class="top-bezel hud">
+    <div class="brand-pill">
+      <span>SYMBIOSIS · 深海生态观测窗</span>
+      <span style="color:var(--muted);" id="stateBadge">幽暗深海 · 宁静漂浮</span>
+    </div>
+    <div class="bezel-pills">
+      <span class="pill"><span class="dot" id="hwDot"></span><span id="hwText">硬件连接中</span></span>
+      <span class="pill"><span class="dot" id="sigDot"></span><span id="sigText">信号 --</span></span>
+      <span class="pill" id="jellyCountPill">水母: 1 只</span>
+      <span class="pill" id="memCountPill">海葵: 0 / 10</span>
+      <button class="pill" id="connectSerialBtn" style="cursor:pointer;border-color:rgba(124,212,227,0.55);color:#d9f6ff;">连接脑电头环</button>
+    </div>
+  </div>
+
+  <div class="toast-banner hud" id="partnerNotice">
+    当前为双人同频联调模式（B 路为教学回放源，非真实对方在线 · 接入 /ws/partner 自动切真机）
+  </div>
+  <div class="bloom-toast" id="bloomToast">双人脑电趋于同频 · 一只新的雾光水母正在深海生长</div>
+
+  <!-- Ultra-slim Single-line Bottom Bezel Control Bar -->
+  <div class="bottom-dock hud">
+    <span class="metric-chip">专注 <strong id="focusVal">0%</strong></span>
+    <span class="metric-chip">肌电 <strong id="emgVal">静息</strong></span>
+    <span class="metric-chip">游速 <strong id="agitationVal">宁静</strong></span>
+    <span class="metric-chip">同频 <strong id="simVal">单人</strong></span>
+    <div class="divider"></div>
+    <button id="audioDeepBtn">海底声景</button>
+    <button id="audioWaveBtn">海浪白噪</button>
+    <button id="eyeTrackBtn" title="使用本地摄像头追踪眼球虹膜视线方向，眼睛看向哪儿水母就平缓游向哪儿（纯本地离线运算）">眼动追踪</button>
+    <button id="headTrackBtn" title="使用本地摄像头追踪摇头晃脑方向，带动海底世界随头部晃动（纯本地运算）">头部追踪</button>
+    <div class="divider"></div>
+    <button id="calibrateBtn">15s 基线</button>
+    <button id="replayPartnerBtn">双人联调</button>
+    <button id="saveMemoryBtn" class="accent">+ 凝结记忆</button>
+    <button id="screensaverBtn" title="进入全屏纯享屏保模式（ESC 退出）">屏保全屏</button>
+    <button id="opticalBtn">45° 光学</button>
+    <select id="mirrorSelect" title="45° 反射镜像校正">
+      <option value="none">正常</option>
+      <option value="mirror-x">水平镜像</option>
+      <option value="mirror-y">垂直镜像</option>
+      <option value="mirror-xy">180°</option>
+    </select>
+  </div>
+
+  <!-- Save Memory Modal -->
+  <div class="modal-backdrop" id="memoryModal">
+    <div class="modal">
+      <h3>在海底花园凝结本次记忆</h3>
+      <p>无论是否同频，这段真实在场的时间都会化为一株柔光海葵，永久生长在潜艇窗外的海底花园中（满 10 株后海葵将持续向上长高）。</p>
+      <div class="modal-stats" id="modalStats"></div>
+      <input id="memTitleInput" placeholder="给这段时光起个名字（可选）" maxlength="32" />
+      <textarea id="memWhisperInput" rows="2" placeholder="留下一句私人密语（可选）" maxlength="100"></textarea>
+      <div style="display:flex;gap:8px;justify-content:flex-end;">
+        <button id="cancelMemBtn">取消</button>
+        <button id="confirmMemBtn" class="accent">留存到海底花园</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./app.min.js"></script>
+</body>
+</html>
