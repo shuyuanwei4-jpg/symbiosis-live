@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SYMBIOSIS · 单人深海潜艇生态窗</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --border: rgba(168, 224, 245, 0.18);
+      --text: #e6f4fa;
+      --muted: #7ea3b8;
+      --aqua: #7cd4e3;
+      --sun: #ffffff;
+      --emg: #f0abfc;
+      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #000000; color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      user-select: none;
+    }
+
+    #stage {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      transition: transform 0.35s ease;
+    }
+    #stage.mirror-x { transform: scaleX(-1); }
+    #stage.mirror-y { transform: scaleY(-1); }
+    #stage.mirror-xy { transform: scale(-1, -1); }
+
+    #submarineFrame {
+      position: fixed; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 6; transition: opacity 0.4s ease;
+    }
+    body.optical-mode #submarineFrame { opacity: 0; }
+    body.optical-mode .hud,
+    body.screensaver-mode .hud { opacity: 0; pointer-events: none; }
+    body.screensaver-mode { cursor: none; }
+
+    #opticalHint {
+      position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; font-family: var(--mono); color: rgba(160, 210, 230, 0.32);
+      pointer-events: none; opacity: 0; transition: opacity 0.4s ease; z-index: 30;
+    }
+    body.optical-mode #opticalHint { opacity: 1; }
+
+    .hud { transition: opacity 0.35s ease; z-index: 15; }
+    .top-bezel {
+      position: fixed; top: 10px; left: 24px; right: 24px;
+      display: flex; justify-content: space-between; align-items: center; pointer-events: none;
+    }
+    .brand-pill {
+      display: inline-flex; align-items: center; gap: 10px;
+      font-size: 11.5px; letter-spacing: 0.08em; color: rgba(217, 240, 245, 0.84);
+      font-family: var(--mono); pointer-events: auto;
+    }
+    .bezel-pills { display: flex; gap: 7px; align-items: center; pointer-events: auto; }
+    .pill {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-family: var(--mono);
+      background: rgba(8, 16, 28, 0.72); border: 1px solid var(--border);
+      color: var(--text); text-decoration: none; backdrop-filter: blur(8px);
+    }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #64748b; }
+    .dot.live { background: #34d399; box-shadow: 0 0 7px #34d399; }
+    .dot.warn { background: #fbbf24; box-shadow: 0 0 7px #fbbf24; }
+    .dot.err  { background: #f87171; box-shadow: 0 0 7px #f87171; }
+
+    .bottom-dock {
+      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 6px; padding: 4px 11px;
+      border-radius: 999px; background: rgba(4, 9, 16, 0.88);
+      border: 1px solid rgba(168, 224, 245, 0.16); backdrop-filter: blur(12px);
+      max-width: 98vw; white-space: nowrap;
+    }
+    .metric-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding: 0 2px;
+    }
+    .metric-chip strong { color: var(--sun); font-weight: 600; }
+    .metric-chip strong.emg-hot { color: var(--emg); text-shadow: 0 0 8px rgba(240, 171, 252, 0.65); }
+    .divider { width: 1px; height: 14px; background: rgba(168, 224, 245, 0.16); }
+    button, select {
+      background: rgba(14, 28, 46, 0.85); color: var(--text);
+      border: 1px solid rgba(168, 224, 245, 0.22); border-radius: 999px;
+      padding: 3px 8px; font-size: 11px; cursor: pointer; transition: all 0.2s ease;
+    }
+    button:hover { border-color: var(--aqua); background: rgba(24, 48, 76, 0.95); }
+    button.active { background: rgba(124, 212, 227, 0.24); border-color: var(--aqua); color: #ffffff; }
+    button.accent {
+      background: linear-gradient(135deg, rgba(124, 212, 227, 0.26), rgba(232, 138, 150, 0.26));
+      border-color: rgba(201, 246, 255, 0.42);
+    }
+
+    .bloom-toast {
+      position: fixed; top: 52px; left: 50%; transform: translateX(-50%);
+      padding: 6px 16px; border-radius: 999px; font-size: 12px;
+      background: rgba(10, 26, 40, 0.86); border: 1px solid rgba(186, 238, 255, 0.42);
+      color: #e6f9ff; backdrop-filter: blur(10px);
+      opacity: 0; transition: opacity 0.5s ease; pointer-events: none; z-index: 18;
+    }
+    .bloom-toast.show { opacity: 1; }
+
+    /* Mood Report & Skin Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 4, 10, 0.72);
+      backdrop-filter: blur(10px); display: none; align-items: center; justify-content: center; z-index: 40;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 460px; max-width: 92vw; max-height: 84vh; overflow-y: auto;
+      background: #071320; border: 1px solid rgba(168, 224, 245, 0.26);
+      border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal h3 { margin: 0; font-size: 16px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .modal p { margin: 0; font-size: 12.5px; color: #b7d0e0; line-height: 1.6; }
+    .report-card {
+      background: rgba(10, 24, 40, 0.72); border: 1px solid rgba(168, 224, 245, 0.16);
+      border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .report-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .r-stat {
+      background: rgba(4, 10, 18, 0.65); border: 1px solid rgba(168, 224, 245, 0.12);
+      border-radius: 8px; padding: 7px 8px; font-family: var(--mono);
+    }
+    .r-stat .k { font-size: 10px; color: var(--muted); }
+    .r-stat .v { font-size: 13.5px; font-weight: 600; color: #ffffff; margin-top: 2px; }
+    .advice-box {
+      background: rgba(124, 212, 227, 0.09); border-left: 3px solid var(--aqua);
+      padding: 8px 10px; border-radius: 6px; font-size: 12px; line-height: 1.55; color: #d9f6ff;
+    }
+    .skin-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .skin-card {
+      background: rgba(8, 18, 32, 0.8); border: 1px solid rgba(168, 224, 245, 0.2);
+      border-radius: 12px; padding: 12px 10px; text-align: center; cursor: pointer;
+      display: flex; flex-direction: column; gap: 6px; transition: all 0.2s ease;
+    }
+    .skin-card:hover:not(.locked) { border-color: var(--aqua); background: rgba(16, 36, 58, 0.9); }
+    .skin-card.selected { border-color: #ffffff; box-shadow: 0 0 14px rgba(255, 255, 255, 0.18); }
+    .skin-card.locked { opacity: 0.48; cursor: not-allowed; }
+    .skin-swatch { width: 34px; height: 34px; border-radius: 50%; margin: 0 auto; }
+    .skin-name { font-size: 12.5px; font-weight: 600; }
+    .skin-req { font-size: 10.5px; color: var(--muted); font-family: var(--mono); }
+  </style>
+</head>
+<body>
+  <div id="stage"></div>
+
+  <!-- Minimal Sleek Horizontal Oval Deep-Sea Submarine Viewport -->
+  <svg id="submarineFrame" viewBox="0 0 1920 1080" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <mask id="portholeMask">
+        <rect x="0" y="0" width="1920" height="1080" fill="white" />
+        <rect x="64" y="62" width="1792" height="956" rx="478" ry="478" fill="black" />
+      </mask>
+      <radialGradient id="glassVignette" cx="50%" cy="50%" r="54%" fx="50%" fy="50%">
+        <stop offset="66%" stop-color="#000000" stop-opacity="0" />
+        <stop offset="88%" stop-color="#000308" stop-opacity="0.44" />
+        <stop offset="100%" stop-color="#000000" stop-opacity="0.94" />
+      </radialGradient>
+      <linearGradient id="bezelSheen" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#8ecae6" stop-opacity="0.18" />
+        <stop offset="35%" stop-color="#1b3a4b" stop-opacity="0.06" />
+        <stop offset="70%" stop-color="#081522" stop-opacity="0.14" />
+        <stop offset="100%" stop-color="#7cd4e3" stop-opacity="0.15" />
+      </linearGradient>
+    </defs>
+    <rect x="64" y="62" width="1792" height="956" rx="478" ry="478" fill="url(#glassVignette)" />
+    <rect x="0" y="0" width="1920" height="1080" fill="#000000" mask="url(#portholeMask)" />
+    <rect x="64" y="62" width="1792" height="956" rx="478" ry="478" fill="none" stroke="url(#bezelSheen)" stroke-width="4.5" />
+    <rect x="56" y="54" width="1808" height="972" rx="486" ry="486" fill="none" stroke="rgba(255,255,255,0.035)" stroke-width="1.5" />
+  </svg>
+
+  <div id="opticalHint">45° 光学模式 · 按 H 键或双击画面恢复控制栏</div>
+
+  <!-- Minimal Top Bezel -->
+  <div class="top-bezel hud">
+    <div class="brand-pill">
+      <span>SYMBIOSIS · 单人深海舱</span>
+      <span style="color:var(--muted);" id="tierBadge">专注:Ⅰ · 放松:Ⅰ · 心绪:Ⅰ</span>
+    </div>
+    <div class="bezel-pills">
+      <span class="pill"><span class="dot" id="hwDot"></span><span id="hwText">头环未连接</span></span>
+      <span class="pill"><span class="dot" id="sigDot"></span><span id="sigText">信号 --</span></span>
+      <span class="pill" id="memCountPill">海葵: 0 株</span>
+      <span class="pill" id="reportTimerPill" title="每 60 秒自动生成一次心境报告">报告: 60s</span>
+      <button class="pill" id="connectSerialBtn" style="cursor:pointer;border-color:rgba(124,212,227,0.55);color:#d9f6ff;">连接脑电头环</button>
+    </div>
+  </div>
+
+  <div class="bloom-toast" id="bloomToast"></div>
+
+  <!-- Ultra-slim Single-line Bottom Bezel Dock (Solo Edition) -->
+  <div class="bottom-dock hud">
+    <span class="metric-chip">专注 <strong id="focusVal">Ⅰ·0%</strong></span>
+    <span class="metric-chip">放松 <strong id="medVal">Ⅰ·--</strong></span>
+    <span class="metric-chip">心绪 <strong id="agitationVal">Ⅰ·宁静</strong></span>
+    <span class="metric-chip">肌电 <strong id="emgVal">静息</strong></span>
+    <div class="divider"></div>
+    <button id="audioDeepBtn">海底声景</button>
+    <button id="audioWaveBtn">海浪白噪</button>
+    <button id="eyeTrackBtn" title="单眼/双眼高精度虹膜眼动追踪，按 C 键一键居中归零">眼动追踪</button>
+    <button id="headTrackBtn" title="本地摄像头头部视差晃动">头部追踪</button>
+    <div class="divider"></div>
+    <button id="skinBtn" class="accent">水母皮肤</button>
+    <button id="reportBtn">心境报告</button>
+    <button id="screensaverBtn">屏保全屏</button>
+    <button id="opticalBtn">45° 光学</button>
+    <select id="mirrorSelect" title="45° 反射镜像校正">
+      <option value="none">正常</option>
+      <option value="mirror-x">水平镜像</option>
+      <option value="mirror-y">垂直镜像</option>
+      <option value="mirror-xy">180°</option>
+    </select>
+  </div>
+
+  <!-- Jellyfish Skin Modal -->
+  <div class="modal-backdrop" id="skinModal">
+    <div class="modal">
+      <h3>
+        <span>水母形态皮肤</span>
+        <span style="font-size:11px;color:var(--muted);font-family:var(--mono);" id="skinProgressText">已收集 0 株海葵</span>
+      </h3>
+      <p>保持深度平静，海底会自动生长出柔雾海葵。每凑齐 <strong>5 株海葵</strong> 即可解锁一种新的水母形态皮肤。</p>
+      <div class="skin-grid" id="skinGrid"></div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="closeSkinBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1-Minute Mood Report Modal -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal">
+      <h3>
+        <span>心境报告（每 1 分钟自动生成）</span>
+        <button id="genReportNowBtn" style="font-size:11px;">立即生成一份</button>
+      </h3>
+      <div id="reportList" style="display:flex;flex-direction:column;gap:10px;">
+        <p style="color:var(--muted);">佩戴头环满 1 分钟后会自动生成你的第一份脑电心境报告，也可以点击右上角「立即生成一份」查看当前阶段分析。</p>
+      </div>
+      <div style="display:flex;justify-content:flex-end;">
+        <button id="closeReportBtn">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./solo.min.js"></script>
+</body>
+</html>
