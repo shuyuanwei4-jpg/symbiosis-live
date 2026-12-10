@@ -4,16 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>SYMBIOSIS · 深海潜艇生态窗</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
       --bg: #000000;
-      --border: rgba(168, 224, 245, 0.18);
-      --text: #e6f4fa;
-      --muted: #7ea3b8;
-      --aqua: #7cd4e3;
-      --sun: #c9f6ff;
-      --emg: #f0abfc;
-      --mono: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
+      --surface-sheet: #1c1c1e;
+      --surface-card: #2c2c2e;
+      --surface-control: #3a3a3c;
+      --glass-regular: rgba(24, 26, 32, 0.72);
+      --glass-pill: rgba(28, 30, 36, 0.68);
+      --border-hairline: rgba(255, 255, 255, 0.12);
+      --text: rgba(255, 255, 255, 0.92);
+      --muted: rgba(235, 235, 245, 0.66);
+      --accent: #64d2ff;
+      --sun: #ffffff;
+      --emg: #da8fff;
+      --green: #30d158;
+      --amber: #ff9f0a;
+      --red: #ff453a;
+      --font-serif: "Noto Serif SC", "Source Han Serif SC", "Source Han Serif CN", "Songti SC", "STSong", "SimSun", Georgia, serif;
+      --mono: ui-monospace, "SF Mono", "JetBrains Mono", "Cascadia Code", Consolas, monospace;
     }
     * { box-sizing: border-box; }
     html, body {
@@ -24,7 +36,10 @@
       overflow: hidden;
       background: #000000;
       color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      font-family: var(--font-serif);
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
       user-select: none;
     }
 
@@ -60,12 +75,12 @@
 
     #opticalHint {
       position: fixed;
-      bottom: 12px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
-      font-size: 11px;
-      font-family: var(--mono);
-      color: rgba(160, 210, 230, 0.32);
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      color: rgba(235, 235, 245, 0.42);
       pointer-events: none;
       opacity: 0;
       transition: opacity 0.4s ease;
@@ -76,133 +91,190 @@
     .hud { transition: opacity 0.35s ease; z-index: 15; }
     .top-bezel {
       position: fixed;
-      top: 10px;
-      left: 24px;
-      right: 24px;
+      top: 16px;
+      left: 28px;
+      right: 28px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      gap: 16px;
       pointer-events: none;
     }
     .brand-pill {
       display: inline-flex;
       align-items: center;
-      gap: 10px;
-      font-size: 12px;
-      letter-spacing: 0.1em;
-      color: rgba(217, 240, 245, 0.84);
-      font-family: var(--mono);
+      gap: 12px;
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--glass-pill);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--text);
       pointer-events: auto;
     }
+    .brand-sep { width: 1px; height: 12px; background: var(--border-hairline); }
     .bezel-pills {
       display: flex;
-      gap: 7px;
+      gap: 8px;
       align-items: center;
       pointer-events: auto;
     }
     .pill {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 4px 10px;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
       border-radius: 999px;
-      font-size: 11px;
-      font-family: var(--mono);
-      background: rgba(8, 16, 28, 0.72);
-      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-serif);
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+      background: var(--glass-pill);
+      border: 1px solid var(--border-hairline);
       color: var(--text);
       text-decoration: none;
-      backdrop-filter: blur(8px);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+      transition: background 0.18s ease, border-color 0.18s ease, transform 0.14s ease;
+    }
+    a.pill:hover, button.pill:hover {
+      background: rgba(44, 46, 54, 0.85);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    button.pill-primary {
+      background: rgba(10, 132, 255, 0.24);
+      border-color: rgba(100, 210, 255, 0.48);
+      color: #ffffff;
+    }
+    button.pill-primary:hover {
+      background: rgba(10, 132, 255, 0.36);
+      border-color: rgba(100, 210, 255, 0.72);
     }
     .dot {
-      width: 6px;
-      height: 6px;
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      background: #64748b;
+      background: rgba(235, 235, 245, 0.38);
+      flex-shrink: 0;
     }
-    .dot.live { background: #34d399; box-shadow: 0 0 7px #34d399; }
-    .dot.warn { background: #fbbf24; box-shadow: 0 0 7px #fbbf24; }
-    .dot.err  { background: #f87171; box-shadow: 0 0 7px #f87171; }
+    .dot.live { background: var(--green); box-shadow: 0 0 8px rgba(48, 209, 88, 0.7); }
+    .dot.warn { background: var(--amber); box-shadow: 0 0 8px rgba(255, 159, 10, 0.7); }
+    .dot.err  { background: var(--red); box-shadow: 0 0 8px rgba(255, 69, 58, 0.7); }
 
     .bottom-dock {
       position: fixed;
-      bottom: 8px;
+      bottom: 16px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
-      background: rgba(4, 9, 16, 0.88);
-      border: 1px solid rgba(168, 224, 245, 0.16);
-      backdrop-filter: blur(12px);
-      max-width: 98vw;
+      background: var(--glass-regular);
+      border: 1px solid var(--border-hairline);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      max-width: calc(100vw - 32px);
       white-space: nowrap;
     }
     .metric-chip {
       display: inline-flex;
       align-items: center;
-      gap: 4px;
-      font-family: var(--mono);
-      font-size: 10.5px;
+      gap: 5px;
+      font-size: 12px;
       color: var(--muted);
-      padding: 0 2px;
+      padding: 0 4px;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
     }
     .metric-chip strong { color: var(--sun); font-weight: 600; }
-    .metric-chip strong.emg-hot { color: var(--emg); text-shadow: 0 0 8px rgba(240, 171, 252, 0.65); }
-    .divider { width: 1px; height: 14px; background: rgba(168, 224, 245, 0.16); }
+    .metric-chip strong.emg-hot { color: var(--emg); text-shadow: 0 0 8px rgba(218, 143, 255, 0.6); }
+    .divider { width: 1px; height: 16px; background: var(--border-hairline); margin: 0 2px; flex-shrink: 0; }
     button, select {
-      background: rgba(14, 28, 46, 0.85);
+      height: 28px;
+      background: rgba(255, 255, 255, 0.07);
       color: var(--text);
-      border: 1px solid rgba(168, 224, 245, 0.22);
+      border: 1px solid rgba(255, 255, 255, 0.11);
       border-radius: 999px;
-      padding: 3px 8px;
-      font-size: 11px;
+      padding: 0 10px;
+      font-size: 12px;
+      font-weight: 500;
+      font-family: var(--font-serif);
+      line-height: 1;
       cursor: pointer;
-      transition: all 0.2s ease;
+      transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.12s ease;
     }
-    button:hover { border-color: var(--aqua); background: rgba(24, 48, 76, 0.95); }
+    select option { background: #1c1c1e; color: #ffffff; }
+    button:hover, select:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    button:active { transform: scale(0.97); }
+    button:focus-visible, select:focus-visible, a.pill:focus-visible {
+      outline: 2px solid rgba(100, 210, 255, 0.8);
+      outline-offset: 2px;
+    }
     button.active {
-      background: rgba(124, 212, 227, 0.24);
-      border-color: var(--aqua);
+      background: rgba(100, 210, 255, 0.2);
+      border-color: rgba(100, 210, 255, 0.52);
       color: #ffffff;
     }
     button.accent {
-      background: linear-gradient(135deg, rgba(124, 212, 227, 0.28), rgba(232, 138, 150, 0.28));
-      border-color: rgba(201, 246, 255, 0.42);
+      background: rgba(255, 255, 255, 0.16);
+      border-color: rgba(255, 255, 255, 0.34);
+      color: #ffffff;
+    }
+    button.accent:hover {
+      background: rgba(255, 255, 255, 0.24);
+      border-color: rgba(255, 255, 255, 0.48);
     }
 
     .toast-banner {
       position: fixed;
-      top: 46px;
+      top: 62px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 5px 14px;
+      padding: 6px 16px;
       border-radius: 999px;
-      font-size: 11px;
-      background: rgba(10, 22, 36, 0.78);
-      border: 1px solid rgba(251, 191, 36, 0.35);
-      color: #fde68a;
-      backdrop-filter: blur(10px);
+      font-size: 12px;
+      background: rgba(28, 30, 36, 0.84);
+      border: 1px solid rgba(255, 159, 10, 0.36);
+      color: #ffd699;
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
       display: none;
       z-index: 16;
       pointer-events: none;
     }
     .bloom-toast {
       position: fixed;
-      top: 80px;
+      top: 96px;
       left: 50%;
       transform: translateX(-50%);
-      padding: 7px 16px;
+      padding: 8px 18px;
       border-radius: 999px;
-      font-size: 12px;
-      background: rgba(12, 34, 48, 0.82);
-      border: 1px solid rgba(168, 247, 255, 0.45);
-      color: #d9f9ff;
-      backdrop-filter: blur(10px);
+      font-size: 13px;
+      letter-spacing: 0.02em;
+      background: rgba(28, 30, 36, 0.86);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: var(--text);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
       opacity: 0;
-      transition: opacity 0.6s ease;
+      transition: opacity 0.5s ease;
       pointer-events: none;
       z-index: 17;
     }
@@ -211,46 +283,65 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 4, 10, 0.76);
-      backdrop-filter: blur(10px);
+      background: rgba(0, 0, 0, 0.62);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
       display: none;
       align-items: center;
       justify-content: center;
       z-index: 40;
+      padding: 24px;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      width: 390px;
-      max-width: 92vw;
-      background: #071320;
-      border: 1px solid rgba(168, 224, 245, 0.28);
-      border-radius: 18px;
-      padding: 20px;
+      width: 440px;
+      max-width: 94vw;
+      background: var(--surface-sheet);
+      border: 1px solid var(--border-hairline);
+      border-radius: 20px;
+      padding: 24px;
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.08);
     }
-    .modal h3 { margin: 0; font-size: 16px; font-weight: 600; }
-    .modal p { margin: 0; font-size: 12px; color: var(--muted); line-height: 1.5; }
+    .modal h3 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+    .modal p { margin: 0; font-size: 13.5px; color: var(--muted); line-height: 1.7; }
     .modal input, .modal textarea {
       width: 100%;
-      background: #030912;
+      background: var(--surface-card);
       color: var(--text);
-      border: 1px solid rgba(168, 224, 245, 0.22);
+      border: 1px solid var(--border-hairline);
       border-radius: 10px;
-      padding: 8px 11px;
-      font-size: 13px;
-      font-family: inherit;
+      padding: 10px 12px;
+      font-size: 13.5px;
+      font-family: var(--font-serif);
+      outline: none;
+      transition: border-color 0.18s ease;
+    }
+    .modal input:focus, .modal textarea:focus {
+      border-color: rgba(100, 210, 255, 0.65);
     }
     .modal-stats {
-      font-family: var(--mono);
-      font-size: 11px;
-      color: #bae6fd;
-      background: rgba(124, 212, 227, 0.08);
-      border: 1px solid rgba(124, 212, 227, 0.22);
-      border-radius: 10px;
-      padding: 8px 10px;
-      line-height: 1.6;
+      font-size: 12.5px;
+      color: var(--text);
+      background: var(--surface-card);
+      border-radius: 12px;
+      padding: 12px 14px;
+      line-height: 1.7;
+      font-variant-numeric: tabular-nums;
+      font-feature-settings: "tnum";
+    }
+    .modal-actions {
+      display: flex; gap: 10px; justify-content: flex-end; padding-top: 4px;
+    }
+    .modal-actions button { height: 34px; padding: 0 16px; font-size: 13px; }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .brand-pill, .pill, .bottom-dock, .bloom-toast, .toast-banner {
+        backdrop-filter: none; -webkit-backdrop-filter: none;
+        background: rgba(28, 28, 30, 0.96);
+      }
     }
   </style>
 </head>
@@ -288,14 +379,15 @@
   <div class="top-bezel hud">
     <div class="brand-pill">
       <span>SYMBIOSIS · 深海生态观测窗</span>
-      <span style="color:var(--muted);" id="stateBadge">幽暗深海 · 宁静漂浮</span>
+      <span class="brand-sep"></span>
+      <span style="color:var(--muted);font-size:12px;font-weight:400;" id="stateBadge">幽暗深海 · 宁静漂浮</span>
     </div>
     <div class="bezel-pills">
       <span class="pill"><span class="dot" id="hwDot"></span><span id="hwText">硬件连接中</span></span>
       <span class="pill"><span class="dot" id="sigDot"></span><span id="sigText">信号 --</span></span>
       <span class="pill" id="jellyCountPill">水母: 1 只</span>
       <span class="pill" id="memCountPill">海葵: 0 / 10</span>
-      <button class="pill" id="connectSerialBtn" style="cursor:pointer;border-color:rgba(124,212,227,0.55);color:#d9f6ff;">连接脑电头环</button>
+      <button class="pill pill-primary" id="connectSerialBtn">连接脑电头环</button>
     </div>
   </div>
 
@@ -337,7 +429,7 @@
       <div class="modal-stats" id="modalStats"></div>
       <input id="memTitleInput" placeholder="给这段时光起个名字（可选）" maxlength="32" />
       <textarea id="memWhisperInput" rows="2" placeholder="留下一句私人密语（可选）" maxlength="100"></textarea>
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
+      <div class="modal-actions">
         <button id="cancelMemBtn">取消</button>
         <button id="confirmMemBtn" class="accent">留存到海底花园</button>
       </div>
